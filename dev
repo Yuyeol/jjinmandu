@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+here="$(cd -- "$(dirname -- "$0")" && pwd)"
+target="gui/$(id -u)/local.manducat.dev.runner"
+run() { /usr/bin/python3 -B "$here/dev.py" --workspace "$here" "$@"; }
+case "${1:-start}" in
+   start)
+     if /bin/launchctl print "$target" > /dev/null 2>&1; then
+       if ! /bin/launchctl print "$target" | grep -q 'state = running'; then /bin/launchctl kickstart "$target"; fi
+     else
+       /bin/launchctl bootstrap "gui/$(id -u)" "$here/.dev/run-native.plist"
+     fi ;;
+   stop) run stop ;;
+   status|run) run "$1" ;;
+   *) echo 'Usage: ./dev [start|stop|status|run]' >&2; exit 2 ;;
+esac
